@@ -16,6 +16,10 @@ try:
     from slugify import slugify
 except:
     from digger.slugify import slugify
+try:
+    from filter_calls import filter_calls
+except:
+    from digger.filter_calls import filter_calls
 
 
 def get_parser():
@@ -31,6 +35,11 @@ def get_parser():
     parser.add_argument('-ref_comp', help='ungapped reference set(s) to compare to: name and reference file separated by comma eg mouse,mouse.fasta (may be repeated multiple times)', action='append')
     parser.add_argument('-sense', help='sense in which to read the assembly (forward or reverse) (if omitted will select automatically)')
     parser.add_argument('-keepwf', help='keep working files after processing has completed', action='store_true')
+    parser.add_argument('-filter', help='also split the output into <output>_pass.csv and <output>_fail.csv (see digger_filter)', action='store_true')
+    parser.add_argument('-filter_d_bits', type=float, default=25, help='with -filter: minimum bit score for a D call (default 25)')
+    parser.add_argument('-filter_j_bits', type=float, default=50, help='with -filter: minimum bit score for a J call (default 50)')
+    parser.add_argument('-filter_d_rss', type=float, default=1e-3, help='with -filter: RSS likelihood that keeps a D call of 10 nt or more (default 1e-3)')
+    parser.add_argument('-filter_flank', type=int, default=20, help='with -filter: nt either side of a D or J call in its BLAST query (default 20)')
     parser.add_argument('output_file', help='output file (csv)')
     return parser
 
@@ -233,6 +242,10 @@ def main():
     if not os.path.isfile(args.output_file):
         print(f'Result file {args.output_file} was not produced by find_alignments.py')
         exit(1)
+
+    if args.filter:
+        filter_calls(args.output_file, args.assembly_file, os.path.splitext(args.output_file)[0], args.d_ref, args.j_ref,
+                     args.filter_d_bits, args.filter_j_bits, args.filter_d_rss, args.filter_flank)
 
     if not args.keepwf:
         remove_working_files()
