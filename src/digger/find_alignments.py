@@ -190,6 +190,8 @@ def strings_to_num(row, fields):
     return row
 
 
+# Tie-break on by default; DIGGER_SPACER_TIEBREAK=0 restores upstream behaviour (the row stored first is kept).
+SPACER_TIEBREAK = os.environ.get('DIGGER_SPACER_TIEBREAK', '1') != '0'
 STANDARD_SPACER = {'d_5_spacer_len': (12, 12), 'd_3_spacer_len': (12, 12), 'j_spacer_len': (22, 23), 'v_spacer_len': (22, 23)}
 
 
@@ -398,7 +400,7 @@ def process_file(this_blast_file, writer, write_parsing_errors):
 
                                 # On a tie, prefer the standard RSS spacer (12 for D, 22-23 for V and J), then the higher RSS likelihood.
                                 # Without this the row stored first was kept, whatever its spacer (rhesus IGHD1-64ZP*04 with a 13-nt 5' spacer).
-                                if tie:
+                                if tie and SPACER_TIEBREAK:
                                     row_dev, result_dev = spacer_deviation(row), spacer_deviation(result)
                                     if row_dev != result_dev:
                                         replace = row_dev < result_dev
