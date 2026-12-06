@@ -190,6 +190,15 @@ def strings_to_num(row, fields):
     return row
 
 
+STANDARD_SPACER = {'d_5_spacer_len': (12, 12), 'd_3_spacer_len': (12, 12), 'j_spacer_len': (22, 23), 'v_spacer_len': (22, 23)}
+
+
+def spacer_deviation(row):
+    """Total distance of a call's RSS spacers from the standard range (12 for D; 22-23 for V and J, Digger's default range);
+    fields the call does not have count 0."""
+    return sum(max(lo - int(row[k]), int(row[k]) - hi, 0) for k, (lo, hi) in STANDARD_SPACER.items() if row.get(k) not in (None, ''))
+
+
 def update_note(base, note):
     if base['notes']:
         if note not in base['notes']:
@@ -382,8 +391,19 @@ def process_file(this_blast_file, writer, write_parsing_errors):
                                         if row[ref['name'] + '_score'] > max_score:
                                             max_score = row[ref['name'] + '_score']
                                             replace = True
+                                    tie = all(row[ref['name'] + '_score'] == result[ref['name'] + '_score'] for ref in reference_sets)
                                 else:
                                     replace = row_length > result_length
+                                    tie = row_length == result_length
+
+                                # On a tie, prefer the standard RSS spacer (12 for D, 22-23 for V and J), then the higher RSS likelihood.
+                                # Without this the row stored first was kept, whatever its spacer (rhesus IGHD1-64ZP*04 with a 13-nt 5' spacer).
+                                if tie:
+                                    row_dev, result_dev = spacer_deviation(row), spacer_deviation(result)
+                                    if row_dev != result_dev:
+                                        replace = row_dev < result_dev
+                                    elif float(row.get('likelihood') or 0) != float(result.get('likelihood') or 0):
+                                        replace = float(row.get('likelihood') or 0) > float(result.get('likelihood') or 0)
 
                                 base = row if replace else result
                                 alt = result if replace else row
