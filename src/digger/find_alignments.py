@@ -398,14 +398,13 @@ def process_file(this_blast_file, writer, write_parsing_errors):
                                     replace = row_length > result_length
                                     tie = row_length == result_length
 
-                                # On a tie, prefer the standard RSS spacer (12 for D, 22-23 for V and J), then the higher RSS likelihood.
-                                # Without this the row stored first was kept, whatever its spacer (rhesus IGHD1-64ZP*04 with a 13-nt 5' spacer).
+                                # On a tie, prefer the standard RSS spacer (12 for D, 22-23 for V and J); otherwise the row stored first is kept,
+                                # as upstream. Without this a non-standard spacer could win (rhesus IGHD1-64ZP*04 with a 13-nt 5' spacer).
+                                # No likelihood tie-break: it changed calls with standard spacers (an IGLV allele 3 nt shorter, r22022).
                                 if tie and SPACER_TIEBREAK:
                                     row_dev, result_dev = spacer_deviation(row), spacer_deviation(result)
                                     if row_dev != result_dev:
                                         replace = row_dev < result_dev
-                                    elif float(row.get('likelihood') or 0) != float(result.get('likelihood') or 0):
-                                        replace = float(row.get('likelihood') or 0) > float(result.get('likelihood') or 0)
 
                                 base = row if replace else result
                                 alt = result if replace else row
